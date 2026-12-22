@@ -38,7 +38,7 @@ Server::ServerComponent::ServerComponent(int port) {
         exit(EXIT_FAILURE);
     }
 
-    ev_.events = EPOLLIN;
+    ev_.events = (EPOLLIN | EPOLLET);
     ev_.data.fd = listen_socket_;
 
     if (epoll_ctl(epoll_fd_, EPOLL_CTL_ADD, listen_socket_, &ev_) == -1) {
@@ -51,19 +51,45 @@ Server::ServerComponent::ServerComponent(int port) {
 void Server::ServerComponent::ServerEpollWait() {
     for (;;) {
         int n = epoll_wait(epoll_fd_, events_, MAX_EVENTS, -1);
-        if (errno == EINTR) continue;
         if (n == -1) {
+            if (errno == EINTR) continue;
             std::perror("epoll_wait");
             exit(EXIT_FAILURE);
         }
         for (int i = 0;i<n;i++) {
             int fd = events_[i].data.fd;
-            if (fd == -1) {
-                std::perror("epoll_wait");
-                exit(EXIT_FAILURE);
-            }
-            if (events_[i].events & EPOLLIN) {
-                std::cout << "FD " << fd << " is ready to read\n";
+            if (events_[i].events & EPOLLIN && fd == listen_socket_) {
+                for (;;) {
+                    sockaddr_in client_addr{};
+                    socklen_t client_len = sizeof(client_addr);
+                    int client_fd = accept(listen_socket_,
+                                           reinterpret_cast<sockaddr*>(&client_addr),
+                                           &client_len);
+                    if (client_fd == -1) {
+                        if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+                        std::perror("accept");
+                        break;
+                    }
+
+                    int flags = fcntl(client_fd, F_GETFL, 0);
+                    if (flags == -1 || fcntl(client_fd, F_SETFL, flags | O_NONBLOCK) == -1) {
+                        std::perror("fcntl");
+                        close(client_fd);
+                        continue;
+                    }
+                    struct epoll_event client_ev{};
+                    client_ev.data.fd = client_fd;
+                    client_ev.events = (EPOLLIN | EPOLLET);
+                    if (epoll_ctl(epoll_fd_, EPOLL_CTL_ADD, client_fd, &client_ev) == -1) {
+                        std::perror("epoll_ctl");
+                        close(client_fd);
+                        continue;
+                    }
+
+                    std::cout << "Accepted new client file descriptor " << client_fd << "\n";
+                }
+            } else {
+                std::cout << "Client file descriptor " << fd << "is ready to read\n";
             }
         }
     }
