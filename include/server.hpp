@@ -23,7 +23,7 @@ namespace Server {
         int port_;
 
 
-        struct epoll_event ev_;
+        struct epoll_event ev_{};
         struct epoll_event events_[MAX_EVENTS];
         int epoll_fd_ = -1;
         int listen_socket_ = -1;
