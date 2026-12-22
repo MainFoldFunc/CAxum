@@ -1,0 +1,35 @@
+[
+  {
+    "file": "src/server.cpp",
+    "arguments": [
+      "/usr/bin/g++",
+      "-std=c++17",
+      "-Wall",
+      "-Wextra",
+      "-Iinclude",
+      "-fPIC",
+      "-c",
+      "src/server.cpp",
+      "-o",
+      "build/server.o"
+    ],
+    "directory": "/home/lockin/Dev/ServerLib",
+    "output": "build/server.o"
+  },
+  {
+    "file": "tests/test.cpp",
+    "arguments": [
+      "/usr/bin/g++",
+      "-std=c++17",
+      "-Wall",
+      "-Wextra",
+      "-Iinclude",
+      "-fPIC",
+      "tests/test.cpp",
+      "-o",
+      "app"
+    ],
+    "directory": "/home/lockin/Dev/ServerLib",
+    "output": "app"
+  }
+]
